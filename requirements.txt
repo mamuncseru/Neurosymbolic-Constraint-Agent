@@ -1,0 +1,8 @@
+z3-solver>=4.13
+numpy>=1.24
+pyyaml>=6.0
+matplotlib>=3.7
+# the hf backend only; mock backend and all tests run without these
+torch>=2.2
+transformers>=4.40
+huggingface_hub>=0.20

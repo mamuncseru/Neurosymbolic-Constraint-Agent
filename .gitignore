@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+runs/*/
+!runs/.gitkeep
+.cache/
+*.log
+bench/*.log
+scratch/
+data/*_pool.jsonl
+bench/probe_results.json
