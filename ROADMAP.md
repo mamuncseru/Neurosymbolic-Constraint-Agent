@@ -107,12 +107,10 @@ If the headline gap turns out to be inside the noise, that is the finding.
       degenerate — a model that *never* emits runnable Z3Py makes the repair
       loop unmeasurable, and one that never errs makes it pointless.
       **Done — see "The operating point" below.**
-- [ ] **Phase 1 — Dataset.** Curate 25 problems across zebra / scheduling /
-      logical-deduction / optimization / UNSAT families. Re-verify every
-      published answer against the constraints locally; a benchmark with a
-      wrong label silently caps every arm. **Pools built** (18 zebra, 60 BBH,
-      all locally re-derived and uniqueness-proved); final selection and the
-      authored UNSAT/optimization families still pending.
+- [x] **Phase 1 — Dataset.** 25 problems: 10 zebra, 10 ordering, 5 UNSAT, each
+      family spanning easy/medium/hard. Every label re-derived locally and
+      proved unique; the UNSAT family is derived mechanically rather than
+      written. **Done — see "The 25 problems" below.**
 - [ ] **Phase 2 — The sandbox.** Executing LLM-written Python is the one part of
       this system that can do real damage, so it is built and tested before
       anything generates code. AST allowlist screen, then a subprocess with
@@ -149,6 +147,44 @@ If the headline gap turns out to be inside the noise, that is the finding.
   worth more than its raw accuracy suggests.
 - **Repair dynamics.** Rounds to success, error class at each round, and the
   rate at which a repair *breaks* a previously-working spec.
+
+## The 25 problems
+
+| Family | n | Source | Difficulties |
+| --- | --- | --- | --- |
+| zebra | 10 | ZebraLogicBench `grid_mode`, 3×3 to 5×4 | 4 easy / 3 med / 3 hard |
+| ordering | 10 | BBH `logical_deduction` 3, 5, 7 objects | 4 easy / 3 med / 3 hard |
+| unsat | 5 | derived from verified problems (below) | 2 easy / 2 med / 1 hard |
+
+**Labels are derived, not trusted.** ZebraLogicBench's public release redacts
+its solution grids, so ground truth is re-derived here. Both curation scripts
+are deliberately brittle — they refuse any clue they do not recognise, any
+descriptor that does not resolve to exactly one value, and any problem whose
+constraints are not *uniquely* satisfiable. Since these puzzles are generated to
+have one solution, a dropped clue leaves the system under-constrained (≥2
+solutions) and a mis-parsed one contradicts the intended solution (0 solutions);
+either way it is rejected. BBH adds a third check that is not derived from
+anything local: the derived ordering must imply exactly one option, and it must
+be the one BBH published. **That check caught a real bug** — `"third-to-last"`
+matching the bare superlative `"last"` — which had produced an ordering
+consistent with every constraint the parser had understood, and which no amount
+of internal validation would have found.
+
+**The UNSAT family is derived, not written.** Public sources were chosen so the
+benchmark could not be shaped to suit Z3, and hand-authoring five problems would
+hand that back. Instead each takes a puzzle whose unique solution is already
+verified and appends one clue contradicting it; unsatisfiability is then *proved*
+with Z3 rather than assumed. Two refinements make them worth including: the added
+clue uses the source's own vocabulary (a generic "is in position 3" would be a
+stylistic tell), and it targets an object whose position the text never states
+outright — contradicting an explicitly pinned object yields two adjacent
+sentences that disagree, which is detectable without reasoning. The first
+attempt produced exactly that (`"Mel finished last. Mel finished third."`) and
+was rejected.
+
+This family exists because it is the one place the solver can do something the
+LLM structurally cannot: **prove a negative**. An LLM that fails to find a
+solution has not shown there is none. Z3 returns `unsat` as a decision.
 
 ## The operating point
 
