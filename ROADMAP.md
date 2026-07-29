@@ -101,15 +101,18 @@ If the headline gap turns out to be inside the noise, that is the finding.
 
 ## Phases
 
-- [ ] **Phase 0 — Scaffold & probe.** Repo, layout, this roadmap. Verify z3.
+- [x] **Phase 0 — Scaffold & probe.** Repo, layout, this roadmap. Verify z3.
       Then the load-bearing measurement: hand Qwen2.5-Coder-7B three pilot
       problems and read its raw Z3Py. This confirms the operating point is not
       degenerate — a model that *never* emits runnable Z3Py makes the repair
       loop unmeasurable, and one that never errs makes it pointless.
+      **Done — see "The operating point" below.**
 - [ ] **Phase 1 — Dataset.** Curate 25 problems across zebra / scheduling /
       logical-deduction / optimization / UNSAT families. Re-verify every
       published answer against the constraints locally; a benchmark with a
-      wrong label silently caps every arm.
+      wrong label silently caps every arm. **Pools built** (18 zebra, 60 BBH,
+      all locally re-derived and uniqueness-proved); final selection and the
+      authored UNSAT/optimization families still pending.
 - [ ] **Phase 2 — The sandbox.** Executing LLM-written Python is the one part of
       this system that can do real damage, so it is built and tested before
       anything generates code. AST allowlist screen, then a subprocess with
@@ -146,6 +149,39 @@ If the headline gap turns out to be inside the noise, that is the finding.
   worth more than its raw accuracy suggests.
 - **Repair dynamics.** Rounds to success, error class at each round, and the
   rate at which a repair *breaks* a previously-working spec.
+
+## The operating point
+
+Phase 0 ran Qwen2.5-Coder-7B-Instruct greedily over the three pilot problems,
+one A40, 1200 max new tokens. Three problems is a sanity check, not a
+measurement — but it is enough to rule out both degenerate regimes:
+
+| | result |
+| --- | --- |
+| Spec produced a gradable answer | 2/3 |
+| Spec correct | 1/3 |
+| **Silent mis-formalisation** | **1/3** (ran clean, `sat`, wrong answer) |
+| Direct answer parsed | 2/3 |
+| Direct answer correct | 0/3 |
+
+Both failure modes the project needs are present in three problems. One spec
+died on a real Z3 API error (`Const` with a misused `EnumSort`) — repairable
+signal. One ran cleanly and returned a confident, wrong schedule, having
+dropped the no-overlap constraint: the silent mis-formalisation this benchmark
+exists to count, appearing unprompted on the first run. And the direct baseline
+scored 0/3, so it will not ceiling.
+
+Model load is ~136s and a single greedy spec takes 8–15s. At ~1100 generations
+for the full sweep that is most of a day single-stream, which is why the
+backend and the repair loop are both batch-first.
+
+**A fairness bug this probe caught.** The model ended one direct answer with
+`...}}**` — trailing markdown bold. Strict `json.loads` scored that as "no
+answer produced". Left alone, the LLM-only arms would have lost points to
+formatting while the neurosymbolic arms, printing JSON from a program, never
+would — inflating the headline gap with a grader artefact. Extraction now reads
+the first complete JSON value and ignores trailing prose
+(`tests/test_answer_extraction.py`).
 
 ## Evaluation protocol
 

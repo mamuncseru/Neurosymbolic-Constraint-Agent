@@ -100,8 +100,23 @@ def extract_answer(stdout: str) -> tuple[dict[str, Any] | None, str]:
             f"line as its final output."
         )
     payload = lines[-1].split(ANSWER_MARKER, 1)[1].strip()
+    # Drop markdown that models wrap the payload in (`**`, fences, quotes)
+    # before the object actually starts.
+    brace = payload.find("{")
+    if brace > 0 and not payload[:brace].strip(" *`\"'>:-"):
+        payload = payload[brace:]
+    # Read the first complete JSON value and ignore whatever follows it.
+    #
+    # This is a fairness fix, not a convenience. A neurosymbolic arm prints its
+    # answer from a program, so it emits bare JSON; an LLM-only arm writes prose
+    # and routinely appends markdown — `...}}**`, a trailing period, a closing
+    # fence. Strict `json.loads` scores those as "no answer produced", so the
+    # baseline would lose points to formatting rather than to reasoning and the
+    # measured gap would partly be an artefact of the grader. Observed on the
+    # very first probe run, on an answer the model had actually committed to.
+    decoder = json.JSONDecoder()
     try:
-        parsed = json.loads(payload)
+        parsed, _end = decoder.raw_decode(payload)
     except json.JSONDecodeError as exc:
         return None, (
             f"The text after '{ANSWER_MARKER}' is not valid JSON ({exc.msg} at "
