@@ -13,3 +13,6 @@ bench/*.log
 scratch/
 data/*_pool.jsonl
 bench/probe_results.json
+
+# MkDocs output
+site/

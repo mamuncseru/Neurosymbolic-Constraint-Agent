@@ -1,0 +1,246 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Research benchmark</span>
+      <span class="ag-badge ag-badge--wip">Work in progress</span>
+      <h1>The LLM writes the spec,<br><em>the solver decides.</em></h1>
+      <p class="ag-hero__sub">
+        An LLM reads a constraint problem in English and writes a Z3 program
+        instead of an answer. The solver runs it in a locked-down sandbox, and
+        when it fails, its error goes back to the LLM for repair. The question
+        is how much of the model's failure that loop can fix, and how much it
+        turns into confident, solver-backed wrong answers.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="results/" class="ag-btn ag-btn--outline">See what is measured</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python bench/probe.py · Qwen2.5-Coder-7B · 3 pilots</span>
+        </div>
+<pre><span class="cm"># phase 0 probe: is the operating point degenerate?</span>
+<span class="kw">[probe] pilot-zebra-1  (zebra)</span>
+outcome=runtime_error  <span class="cm"># Const misused with EnumSort</span>
+<span class="kw">[probe] pilot-sched-1  (scheduling)</span>
+<span class="lo">outcome=solved | correct=<span class="bad">False</span>  <span class="cm"># start_D=0, expected 4</span></span><span class="kw">[probe] pilot-order-1  (ordering)</span>
+outcome=solved | correct=<span class="ok">True</span>
+
+<span class="kw">[probe] VERDICT over 3 pilot problems</span>
+  spec produced a gradable answer : <span class="num">2/3</span>
+  spec correct                    : <span class="ok">1/3</span>
+<span class="hl">  silent mis-formalisation        : <span class="bad">1/3</span>  (ran clean, wrong)</span>  direct answer parsed            : <span class="num">2/3</span>
+  direct answer correct           : <span class="bad">0/3</span>
+
+<span class="cm"># a sanity check, not a measurement.</span>
+<span class="cm"># the 25-problem benchmark has not run yet.</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The question</div>
+    <h2>What can a solver repair if it only sees its own errors?</h2>
+    <div class="ag-question">
+      How much of an LLM's failure on constraint problems is repairable by a
+      solver that can only report its own errors, and how much is silent
+      mis-formalisation, which the loop can never detect and which turns a
+      visibly confused model into a confidently wrong one?
+    </div>
+    <p class="ag-section__desc">
+      Z3 reports syntax errors, type errors, timeouts and unsatisfiability. It
+      cannot report that a spec is a valid encoding of <strong>the wrong
+      problem</strong>. So every neurosymbolic result is split three ways and
+      never reported as one number: <strong>solver-verified correct</strong>,
+      <strong>loud failure</strong> (it crashed and you know it), and
+      <strong>silent mis-formalisation</strong> (clean <code>sat</code>, wrong
+      answer). If the solver's whole gain is turning silent failures into loud
+      ones, that is a real result, and a different one from "more accurate".
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Four rules that keep the comparison honest</h2>
+    <p class="ag-section__desc">
+      Each one lives in code and is checked by the test suite, which runs
+      offline with no GPU.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🛡️</div>
+        <h3>A real sandbox</h3>
+        <p>Model-written Python is screened against a module <em>allowlist</em>,
+          refused any dunder access, then run in a resource-capped subprocess with
+          a scrubbed environment. <code>tests/test_sandbox.py</code> holds 31
+          hostile programs, each rejected before it runs.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🏷️</div>
+        <h3>Derived labels</h3>
+        <p>ZebraLogicBench ships its solutions redacted, so every label is
+          re-derived and proved unique with Z3. BBH orderings must also imply
+          exactly the option BBH published. The 5 UNSAT problems are derived,
+          and proved unsatisfiable.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">⚖️</div>
+        <h3>Fair baselines</h3>
+        <p>Arm D gets up to 4 LLM calls. So arm B, a self-consistency baseline,
+          is sized against it, and arm C (no repair) isolates what the loop adds.
+          Every call charges one shared <code>TokenLedger</code>.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🎯</div>
+        <h3>One grader</h3>
+        <p>Every arm emits the same <code>ANSWER_JSON</code> contract and is
+          graded by one function. The loop repairs only from solver output and
+          accepts a running spec as final, right or wrong. It never peeks at
+          the answer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   FINDINGS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">What the numbers say</div>
+    <h2>No benchmark numbers yet. Here is what exists so far.</h2>
+    <p class="ag-section__desc">
+      The dataset and all four arms are built; the full sweep has not run. The
+      pilot figures come from three hand-written problems and only rule out a
+      degenerate operating point. See the <a href="results/">results page</a>
+      for what will be measured.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">25</div>
+        <h3>Held-out problems</h3>
+        <p>10 zebra grids, 10 BBH orderings and 5 derived UNSAT problems, each
+          family spread across easy, medium and hard. Read once, by the report.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">31 <small>/ 31</small></div>
+        <h3>Attacks refused</h3>
+        <p>Subclass walks, <code>__globals__</code> reads, dynamic
+          <code>getattr</code>, fork and memory bombs: all rejected by the static
+          screen before any code executes.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">1 <small>/ 3</small></div>
+        <h3>Silent on the pilot</h3>
+        <p>One pilot spec ran cleanly and returned a confident schedule after
+          dropping the no-overlap constraint. The failure the benchmark exists
+          to count appeared on the first run.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">0 <small>/ 3</small></div>
+        <h3>Direct answers correct</h3>
+        <p>The same model answering directly got no pilot fully right, so the
+          baseline will not hit the ceiling. Formalisation got 1 of 3.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">All four run on a laptop CPU, offline, with no model download.</p>
+    <div class="ag-grid">
+      <a href="tutorials/dataset/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>The 25 problems and the answer contract</h3></div>
+        <div class="ag-tut__body">
+          <p>Load the benchmark, read a problem and its ground truth, and see
+            exactly what the shared grader accepts and refuses.</p>
+          <div class="ag-tags"><span class="ag-tag">Dataset</span><span class="ag-tag">CPU</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/sandbox/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>The sandbox and the outcome taxonomy</h3></div>
+        <div class="ag-tut__body">
+          <p>Feed the sandbox an escape attempt, a crash and an infinite loop,
+            and watch each one land in its own outcome class.</p>
+          <div class="ag-tags"><span class="ag-tag">Safety</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/repair-loop/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>The repair loop on a mock backend</h3></div>
+        <div class="ag-tut__body">
+          <p>Script a model that fails twice and then succeeds, then one that
+            is confidently wrong, and read the loop's trajectory.</p>
+          <div class="ag-tags"><span class="ag-tag">Arms C/D</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/baselines/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>Fair baselines and the token ledger</h3></div>
+        <div class="ag-tut__body">
+          <p>Run the single-shot and self-consistency arms beside arm D and
+            read what each one spent from the shared ledger.</p>
+          <div class="ag-tags"><span class="ag-tag">Arms A/B</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to a green test suite in two minutes</h2>
+    <p class="ag-section__desc">The sandbox, the arms and the tests need only <code>z3-solver</code>. No GPU, no network.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/Neurosymbolic-Constraint-Agent</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>pip install -r requirements.txt</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Verify</h4>
+        <p><code>python3 -m pytest -q</code>, 117 tests including the 31-attack sandbox corpus</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Run the loop</h4>
+        <p>Drive arm D with the offline <code>MockBackend</code>, as in <a href="tutorials/repair-loop/">Tutorial 03</a></p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}

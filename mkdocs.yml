@@ -1,0 +1,97 @@
+site_name: Neurosymbolic Constraint Agent
+site_description: >-
+  An LLM translates constraint problems into Z3 specifications, a solver
+  decides, and solver errors drive repair. Measured against the same model
+  answering directly, with failures split into verified, loud and silent.
+site_url: https://mamuncseru.github.io/Neurosymbolic-Constraint-Agent/
+repo_url: https://github.com/mamuncseru/Neurosymbolic-Constraint-Agent
+repo_name: mamuncseru/Neurosymbolic-Constraint-Agent
+edit_uri: ""
+copyright: Research project · work in progress
+
+theme:
+  name: material
+  custom_dir: overrides
+  palette:
+    - scheme: default
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/mamuncseru/Neurosymbolic-Constraint-Agent
+  generator: false
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - End-to-End Guide: end-to-end.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - "01 · The 25 problems and the answer contract": tutorials/dataset.md
+      - "02 · The sandbox and the outcome taxonomy": tutorials/sandbox.md
+      - "03 · The repair loop on a mock backend": tutorials/repair-loop.md
+      - "04 · Fair baselines and the token ledger": tutorials/baselines.md
+  - Concepts: concepts.md
+  - Guides:
+      - Rebuilding the dataset: guides/dataset.md
+      - Adding an arm or a backend: guides/new-arm.md
+      - Running on a GPU cluster: guides/cluster.md
+  - Results: results.md
+  - Roadmap: roadmap.md
+  - Source ↗: https://github.com/mamuncseru/Neurosymbolic-Constraint-Agent
